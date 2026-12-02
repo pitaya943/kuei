@@ -8,7 +8,7 @@ Skills for Claude Code that take a task from a vague idea to a pull request you 
 
 - **Skills you can use on their own**, one for each practice in the development cycle.
 - **Auto mode** composes them behind one command: `/kuei` agrees the task with you, then `/kuei run` checks that everything is ready and works unattended through fresh builder and verifier sessions. `/kuei` alone says where things stand.
-- **A boundary on GitHub's servers**: the agent works as a bot with the Write role only, and a ruleset protects `main`, so only you can merge. If you turn on the verdict check at setup, GitHub also refuses a head without a PASS from a session that signed none of the work: a required status turns red on any commit nobody judged. As admin you can still bypass it, on purpose. Claude Code's deny rules in your repository are the second lock: they stop `gh pr merge` and the GitHub merge tools even in a session connected as you.
+- **A boundary on GitHub's servers**: the agent works as a bot with the Write role only, and a ruleset protects `main`, so only you can merge. If you turn on the verdict check at setup, GitHub also refuses a head without a PASS from a session that signed none of the work: a required status passes only on a commit with a PASS, so a commit nobody judged cannot be merged. As admin you can still bypass it, on purpose. Claude Code's deny rules in your repository are the second lock: they stop `gh pr merge` and the GitHub merge tools even in a session connected as you.
 
 Quality comes from checking results (an independent verifier, reading the code, breaking each behaviour to see its test fail), not from prescribing steps. How it all fits together, with diagrams: **[ARCHITECTURE.md](ARCHITECTURE.md)**. What each agent reads, role by role: **[VISIBILITY.md](VISIBILITY.md)**.
 
@@ -64,7 +64,7 @@ Plugin skills are namespaced, so you call them as `/kuei:kuei`, `/kuei:how`, and
 Cloud sessions load the skills a repository commits under `.claude/skills/`. From the root of your repository, in a cloud session or on your own computer:
 
 ```bash
-git -c advice.detachedHead=false clone -q --depth 1 --branch v0.1.1 https://github.com/pitaya943/kuei.git /tmp/kuei-src && python3 /tmp/kuei-src/plugin/skills/dev-setup/install.py --from /tmp/kuei-src
+git -c advice.detachedHead=false clone -q --depth 1 --branch v0.1.2 https://github.com/pitaya943/kuei.git /tmp/kuei-src && python3 /tmp/kuei-src/plugin/skills/dev-setup/install.py --from /tmp/kuei-src
 ```
 
 Commit `.claude/skills/` on a branch and merge it through a pull request; before `/dev-setup` has run there is no verdict to require, and once it has, merge this one as admin, as you do your own. Sessions started on the repository after that have `/kuei`, `/dev-setup` and the rest, the session that judges your pull requests included; the session that ran the install does not, since a session finds a new skill folder only if `.claude/skills/` existed when it started.
@@ -77,7 +77,7 @@ If you would rather keep the skills out of the repository, paste this into the *
 
 ```bash
 rm -rf /tmp/kuei-src
-git -c advice.detachedHead=false clone -q --depth 1 --branch v0.1.1 https://github.com/pitaya943/kuei.git /tmp/kuei-src \
+git -c advice.detachedHead=false clone -q --depth 1 --branch v0.1.2 https://github.com/pitaya943/kuei.git /tmp/kuei-src \
   && mkdir -p "${HOME:-/root}/.claude/skills" \
   && rm -rf "${HOME:-/root}"/.claude/skills/{kuei,how,why,spec,shilaycow} "${HOME:-/root}"/.claude/skills/{dev,rs,kuei,sc,shilaycow}-* \
   && cp -r /tmp/kuei-src/plugin/skills/. "${HOME:-/root}/.claude/skills/" \

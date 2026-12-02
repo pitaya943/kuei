@@ -2,6 +2,11 @@
 
 kuei continues the harness formerly published as `shilaycow`. Its history up to shilaycow 0.7.0 is in shilaycow's own CHANGELOG.
 
+## 0.1.2 (2026-12-02)
+
+- **Moving from shilaycow now lists every step.** The steps under 0.1.0 left out converting `.shilaycow/pitfalls.md` into `.kuei/pitfalls/`, without which kuei sees none of a project's lessons and folds its earlier Retros again, and the `.gitignore` line; and they ran `/dev-setup` in a session that cannot have it yet. They now say how to convert the pitfalls, copy the workflow and the `CLAUDE.md` section from the installed skills, and merge the move as admin. Nothing changes for a repository that started with kuei.
+- **The verdict workflow runs on comments only.** GitHub now refuses `pull_request_target` on public repositories by default, so `kuei-verdict` failed to start there on every push. It no longer listens for it: every step that decides a head is a comment (the builder's `Ready.`, the verifier's verdict), and a head pushed since has no status, which a required check does not count as passed, so nothing unjudged can be merged. A new push shows the check as expected instead of red. If you turned the verdict check on, copy `.claude/skills/dev-setup/workflows/kuei-verdict.yml` (or the plugin's copy) over `.github/workflows/kuei-verdict.yml` in a pull request, or run `/dev-setup` again, which replaces it. To register the check for the first time, comment on a pull request instead of only opening one.
+
 ## 0.1.1 (2026-12-02)
 
 Documents only; the skills behave as in 0.1.0.
@@ -16,14 +21,25 @@ Documents only; the skills behave as in 0.1.0.
 
   The installer and the setup script treat the folders `kuei`, `how`, `why` and `spec`, and every `dev-*`, `rs-*` and `kuei-*` folder under `.claude/skills/`, as the harness's own, and replace them. A skill of your own with one of those names would be removed: rename it first.
 
-  To move a repository set up with shilaycow, in one pull request:
+  To move a repository set up with shilaycow, in one pull request, best between two tasks (no `task/` branch open):
 
   1. Install kuei with the command in the README. It removes the `shilaycow`, `sc-*` and `shilaycow-*` folders from `.claude/skills/`. It cannot tell which shilaycow version you had, so it prints no earlier upgrade steps.
-  2. `git mv .shilaycow .kuei`.
-  3. Delete `.github/workflows/shilaycow-verdict.yml` and the `## shilaycow` section of `CLAUDE.md` (or `AGENTS.md`), then run `/dev-setup` in a new session: it adds `kuei-verdict.yml` and the `## kuei` section.
-  4. Once it is merged, change the ruleset's required status from `shilaycow/verdict` to `kuei/verdict`. Until you do, every pull request stays red, since nothing posts the old status any more.
+  2. `git mv .shilaycow .kuei`, and in `.gitignore` change `.shilaycow/worktrees/` to `.kuei/worktrees/`.
+  3. Convert `.kuei/pitfalls.md` into `.kuei/pitfalls/`, below, and delete the file. Without this, kuei sees none of those lessons, and its next `/kuei` folds every earlier Retro again.
+  4. Replace `.github/workflows/shilaycow-verdict.yml` with a copy of `.claude/skills/dev-setup/workflows/kuei-verdict.yml`, and the `## shilaycow` section of `CLAUDE.md` (or `AGENTS.md`) with a copy of `.claude/skills/dev-setup/claude-section.md`. Copy them from the skills step 1 installed: a session started before this pull request is merged does not have `/dev-setup` yet.
+  5. Search the repository for `.shilaycow` and `pitfalls.md` outside `docs/tasks/`, and point what you find to the new paths.
+  6. No verdict judges this pull request, since `main` still runs the shilaycow workflow: merge it as admin. Then change the ruleset's required status from `shilaycow/verdict` to `kuei/verdict`. GitHub offers a check there only after it has run once, so first open a pull request that changes one line and comment on it, wait for its red `kuei/verdict`, then add the check (source GitHub Actions) and close that pull request without merging. Until you do, every pull request stays red, since nothing posts the old status any more.
 
-  If your environments install the skills with a setup script instead, replace the script with the one in the README.
+  Converting `pitfalls.md`: each entry (`## <title>`, `What happened`, `How to avoid it`, `Count`, `Sources`) becomes `P-<nnn>.md` in the form `.claude/skills/kuei/references/learning.md` gives, with a row in `INDEX.md`:
+
+  - One `Seen:` line per task the entry was seen in, dated by its latest source, naming the task, and citing every source link of that task on the line. The task of a link is its pull request's `task/` or `work/` branch, or its tracking issue's `Task: <slug>` title; its date is the comment's. kuei folds every `Retro:` comment no `Seen:` line cites yet, so every link must survive.
+  - The state follows shilaycow's `Count`, which counted instances, not tasks: two or more is `due`, one is `active`. Keep the count in `What happened`.
+  - An entry under `## Guarded` is `guarded`, its guard in `Cases:`; an entry both guarded and still listed above it stays `due`, in one file.
+  - Area tags name the `docs/spec/` areas it happened in. `exposures` starts at 0.
+
+  `state.py` then lists every entry under `pitfalls` with no warning.
+
+  If your environments install the skills with a setup script instead, replace the script with the one in the README. If you move to skills in the repository instead (step 1), remove the script from every environment you start the repository's sessions in: skills under `~/.claude/skills/` win over the repository's, so a session started while it stays still runs shilaycow.
 
 - **No setup step before the first task.** The first `/kuei <request>` asks one question (one GitHub account or two), then writes `.kuei/config.yml` and the `CLAUDE.md` section on that task's branch, and they reach `main` with its pull request. Answer no and nothing is written; every other skill still works. `/dev-setup` is optional: it adds the boundary on GitHub (the ruleset, labels, deny rules, optional checks), and `/kuei` says so once when no ruleset protects `main`.
 

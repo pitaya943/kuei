@@ -1,14 +1,17 @@
 # kuei-verdict: a commit status that says whether the head of a pull request into the default
 # branch has a PASS verdict, so a ruleset can require it and GitHub refuses to merge a head nobody judged.
 #
-# Setup copies this file to .github/workflows/. It runs from the default branch's copy only
-# (pull_request_target and issue_comment), never from a pull request's, so a pull request cannot change
-# what it checks. It checks out nothing and runs no code from the pull request: it reads the pull
+# Setup copies this file to .github/workflows/. It runs on issue_comment only, which always runs the
+# default branch's copy, never a pull request's, so a pull request cannot change what it checks. Every
+# step of a run is a comment (the builder's Ready, the verifier's verdict), so each one rechecks the head.
+# It does not run on pull_request_target: GitHub refuses that trigger on public repositories by default,
+# and it adds nothing to the guard, since a head with no status cannot be merged either. It checks out nothing and runs no code from the pull request: it reads the pull
 # request, its comments and .kuei/config.yml through the API, and posts one status.
 #
 # The rule: the newest comment by the config's bot that opens with "## Verification: PASS" or
 # "## Verification: FAIL" and names the head's full commit decides. No such comment, or a FAIL, is a
-# failure. A new push makes a new head with no verdict, so the status turns red until it is judged.
+# failure. A new push makes a new head with no status at all, which the ruleset treats as not passed,
+# so it cannot be merged until it is judged.
 # Every pull request into the default branch needs one, whoever opened it: one opened by another account
 # is red too, which is how a session connected as the wrong account is caught. The owner merges their
 # own pull requests by bypassing the ruleset as admin, which they must do anyway to skip the approval.
@@ -28,8 +31,6 @@
 name: kuei-verdict
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, edited]
   issue_comment:
     types: [created, edited, deleted]
 
@@ -40,19 +41,19 @@ permissions:
   statuses: write
 
 concurrency:
-  group: kuei-verdict-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: kuei-verdict-${{ github.event.issue.number }}
   cancel-in-progress: false
 
 jobs:
   verdict:
-    if: github.event_name == 'pull_request_target' || github.event.issue.pull_request
+    if: github.event.issue.pull_request
     runs-on: ubuntu-latest
     steps:
       - name: Post the verdict status for the head
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          NUMBER: ${{ github.event.issue.number }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           EVENT: ${{ github.event_name }}
         run: |
@@ -104,7 +105,7 @@ jobs:
 
           def checked_on(event):
               """Why the status was posted again, so a rerun shows on the pull request even when its verdict is unchanged."""
-              return {"issue_comment": "checked after a comment", "pull_request_target": "checked after a push"}.get(event, "checked")
+              return {"issue_comment": "checked after a comment"}.get(event, "checked")
 
           def login(config, key):
               match = re.search(rf"^{key}:\s*['\"]?([A-Za-z0-9-]+(?:\[bot\])?)", config, re.MULTILINE)

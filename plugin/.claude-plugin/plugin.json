@@ -1,6 +1,6 @@
 {
   "name": "kuei",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A development harness for Claude Code: standalone skills for each phase of the work, an auto mode (/kuei to agree a task, /kuei run to run it behind a gate) that composes them, and one server-side boundary that keeps agents out of main.",
   "author": { "name": "kuei contributors" },
   "license": "MIT",
