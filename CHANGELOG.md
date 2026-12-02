@@ -2,6 +2,14 @@
 
 kuei continues the harness formerly published as `shilaycow`. Its history up to shilaycow 0.7.0 is in shilaycow's own CHANGELOG.
 
+## 0.1.1 (2026-12-02)
+
+Documents only; the skills behave as in 0.1.0.
+
+- **The pictures match 0.1.** The diagrams in the README and ARCHITECTURE.md still showed the flow before 0.1 and the earlier name. They now show the reader saying the brief back beside your own words, the merge card, `.kuei/pitfalls/`, a builder handing over when its context fills up, `docs/roadmap.json`, and the verdict check as optional.
+- **VISIBILITY.md: what each agent sees.** For every role, the orchestrator included, a picture and a table of what it reads in full when it starts, what it reads only when a condition holds, and roughly how many tokens it starts with. It is generated from the skills' text.
+- **README and ARCHITECTURE.md** say what 0.1 does: the first `/kuei` writes the config and the `CLAUDE.md` section, the ruleset and the verdict check come from the optional `/dev-setup`, and a repository set up with shilaycow follows the 0.1.0 entry below.
+
 ## 0.1.0 (2026-12-02)
 
 - **New name: kuei.** The one command is `/kuei`. The skills you call on their own are now `/how`, `/why` and `/spec`, and `/dev-plan`, `/dev-prove`, `/dev-principles`, `/dev-try-it`, `/dev-verify`, `/dev-blast-radius` and `/dev-setup` (`/kuei:…` as a plugin). The state folder is `.kuei/`, the verdict workflow is `kuei-verdict` and the status it posts is `kuei/verdict`. The skills come from the `kuei` repository.

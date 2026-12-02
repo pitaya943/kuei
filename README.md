@@ -3,14 +3,14 @@
 Skills for Claude Code that take a task from a vague idea to a pull request you can trust, while a server-side boundary keeps the agent out of `main`. Built for Claude Code only, locally or in its cloud sessions; other hosts are not supported.
 
 <p align="center">
-  <img src="assets/task-flow.webp" alt="How a task flows through kuei. With you: /kuei says back what you asked and writes a brief, designing together is optional, then you type /kuei run and state.py checks that one task is open and its brief is approved before handing over. Once the gate holds, unattended, the agent acting as a bot: planning tickets with a risk level each, building, finishing (the spec and the pull request's description), judging, and fixing on FAIL until a new head gets a new verdict. PASS, then your call on GitHub: ready for you, you merge, merged; or you send it back. Underneath: the bot has Write only and a ruleset protects main, so only you can merge.">
+  <img src="assets/task-flow.webp" alt="How a task flows through kuei. With you: /kuei says back what you asked and writes a brief of scenarios, a fresh reader says the brief back beside your own words and you approve, then you type /kuei run and state.py checks that one task is open and its brief is approved before handing over. Once the gate holds, unattended, the agent acting as a bot: planning tickets with a risk level each, building, finishing (the spec and the pull request's description), judging, and fixing on FAIL until a new head gets a new verdict. PASS, then your call on GitHub: ready for you with a merge card and how to try it, you merge, merged; or you send it back. Underneath: the bot has Write only; with /dev-setup a ruleset protects main, so only you can merge.">
 </p>
 
 - **Skills you can use on their own**, one for each practice in the development cycle.
 - **Auto mode** composes them behind one command: `/kuei` agrees the task with you, then `/kuei run` checks that everything is ready and works unattended through fresh builder and verifier sessions. `/kuei` alone says where things stand.
 - **A boundary on GitHub's servers**: the agent works as a bot with the Write role only, and a ruleset protects `main`, so only you can merge. If you turn on the verdict check at setup, GitHub also refuses a head without a PASS from a session that signed none of the work: a required status turns red on any commit nobody judged. As admin you can still bypass it, on purpose. Claude Code's deny rules in your repository are the second lock: they stop `gh pr merge` and the GitHub merge tools even in a session connected as you.
 
-Quality comes from checking results (an independent verifier, reading the code, breaking each behaviour to see its test fail), not from prescribing steps. How it all fits together, with diagrams: **[ARCHITECTURE.md](ARCHITECTURE.md)**.
+Quality comes from checking results (an independent verifier, reading the code, breaking each behaviour to see its test fail), not from prescribing steps. How it all fits together, with diagrams: **[ARCHITECTURE.md](ARCHITECTURE.md)**. What each agent reads, role by role: **[VISIBILITY.md](VISIBILITY.md)**.
 
 ## Requirements
 
@@ -26,14 +26,14 @@ Quality comes from checking results (an independent verifier, reading the code, 
 | Optional: the verdict check, which needs GitHub Actions, and once the setup pull request is merged, the status `kuei/verdict` required in the ruleset with GitHub Actions as its source | you can merge only a head that has a PASS |
 | The repository setting **Automatically delete head branches** turned on | a task's and its tickets' branches go once merged; tracking issues close when you merge the task, through `Closes #<n>` |
 | Sessions that act as the bot: in a cloud environment, GitHub connected on claude.ai as the bot account, with the Claude GitHub App installed on the repository; on your own computer, `git` and `gh` logged in as the bot. With one account, the bot is you | acting as you puts the agent past the ruleset's merge rule |
-| Permission for sessions to push `task/`, `work/`, `spike/` and `chore/` branches. `/dev-setup` writes it into your repository's `CLAUDE.md`, which every session reads when it starts, together with a short map of where each piece of state lives; a cloud session otherwise pushes only its own `claude/…` branch. If a session still asks, say so in your first message | the task's work lives on those branches |
+| Permission for sessions to push `task/`, `work/`, `spike/` and `chore/` branches. The first `/kuei <request>` (or `/dev-setup`) writes it into your repository's `CLAUDE.md`, which every session reads when it starts, together with a short map of where each piece of state lives; a cloud session otherwise pushes only its own `claude/…` branch. If a session still asks, say so in your first message | the task's work lives on those branches |
 | Network access to `github.com` (installing the skills, `git`) | |
 | Python 3.9 or later in the session | the gate, `state.py`, is a Python script |
 | Sessions able to start other sessions, for the independent verifier, and the skills in every one of them: committed in the repository (install option 2), or installed by a setup script from a source any session can reach (option 3). A verifier session carries only the repository it judges; without the skills it stops and says so. Where the agent cannot start a session, it stops and says so: a verifier must never share a session with the work | the verifier must share nothing with whoever built the work |
 
 ### One account or two
 
-With only your own account, the agent acts as you. `/dev-setup` explains what that costs and records your choice as `single_account: accepted` in `.kuei/config.yml`; merging that setup pull request is your acceptance, and every `/kuei run` repeats the warning. What still stops the agent:
+With only your own account, the agent acts as you. The first `/kuei <request>` (or `/dev-setup`) explains what that costs and, only on your explicit yes, records `single_account: accepted` in `.kuei/config.yml`; merging the pull request that adds it is your acceptance, and every `/kuei run` repeats the warning. What still stops the agent:
 
 | The agent could… | Two accounts | One account, cloud session | One account, local session |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Plugin skills are namespaced, so you call them as `/kuei:kuei`, `/kuei:how`, and
 Cloud sessions load the skills a repository commits under `.claude/skills/`. From the root of your repository, in a cloud session or on your own computer:
 
 ```bash
-git -c advice.detachedHead=false clone -q --depth 1 --branch v0.1.0 https://github.com/pitaya943/kuei.git /tmp/kuei-src && python3 /tmp/kuei-src/plugin/skills/dev-setup/install.py --from /tmp/kuei-src
+git -c advice.detachedHead=false clone -q --depth 1 --branch v0.1.1 https://github.com/pitaya943/kuei.git /tmp/kuei-src && python3 /tmp/kuei-src/plugin/skills/dev-setup/install.py --from /tmp/kuei-src
 ```
 
 Commit `.claude/skills/` on a branch and merge it through a pull request; before `/dev-setup` has run there is no verdict to require, and once it has, merge this one as admin, as you do your own. Sessions started on the repository after that have `/kuei`, `/dev-setup` and the rest, the session that judges your pull requests included; the session that ran the install does not, since a session finds a new skill folder only if `.claude/skills/` existed when it started.
@@ -77,7 +77,7 @@ If you would rather keep the skills out of the repository, paste this into the *
 
 ```bash
 rm -rf /tmp/kuei-src
-git -c advice.detachedHead=false clone -q --depth 1 --branch v0.1.0 https://github.com/pitaya943/kuei.git /tmp/kuei-src \
+git -c advice.detachedHead=false clone -q --depth 1 --branch v0.1.1 https://github.com/pitaya943/kuei.git /tmp/kuei-src \
   && mkdir -p "${HOME:-/root}/.claude/skills" \
   && rm -rf "${HOME:-/root}"/.claude/skills/{kuei,how,why,spec,shilaycow} "${HOME:-/root}"/.claude/skills/{dev,rs,kuei,sc,shilaycow}-* \
   && cp -r /tmp/kuei-src/plugin/skills/. "${HOME:-/root}/.claude/skills/" \
